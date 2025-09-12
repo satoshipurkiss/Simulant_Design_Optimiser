@@ -6,6 +6,9 @@ scipy>=1.7.0
 cvxpy>=1.2.0
 ecos>=2.0.0
 
+# For reading full spectrum map file (Perkin Elmer)
+specio>=0.1.0
+
 # Optional dependencies for enhanced functionality
 jupyter>=1.0.0
 jupyterlab>=3.0.0
