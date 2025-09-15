@@ -8,6 +8,8 @@ ecos>=2.0.0
 
 # For reading full spectrum map file (Perkin Elmer)
 specio>=0.1.0
+ipympl>=0.9.7
+pyqt5>=5.15.11
 
 # Optional dependencies for enhanced functionality
 jupyter>=1.0.0
