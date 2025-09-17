@@ -1,5 +1,5 @@
 """
-Chem_Optim package
+Chem_Optim
 """
 
 from .chem_optimiser import (
