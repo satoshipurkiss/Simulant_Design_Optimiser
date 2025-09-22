@@ -17,7 +17,7 @@ setup(
     long_description=long_description,
     long_description_content_type="text/markdown",
     url="https://github.com/ese-ada-lovelace-2024/irp-sp1720",
-    packages=find_packages(),
+    packages=find_packages(where="."),
     classifiers=[
         "Development Status :: 3 - Alpha",
         "Intended Audience :: Science/Research",

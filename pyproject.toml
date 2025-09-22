@@ -7,7 +7,7 @@ name = "chem_optim"
 version = "0.1.0"
 description = "A simulant design optimisation library for feedstock selection given geochemistry or spectroscopy."
 readme = "README.md"
-license = {file = "LICENSE"}
+license = "MIT"
 authors = [
     {name = "Satoshi Purkiss", email = "satoshipurkiss@gmail.com"}
 ]
@@ -17,7 +17,6 @@ maintainers = [
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.8",
@@ -61,7 +60,7 @@ Homepage = "https://github.com/ese-ada-lovelace-2024/irp-sp1720"
 Repository = "https://github.com/ese-ada-lovelace-2024/irp-sp1720/Chem_Optim"
 
 [tool.setuptools]
-packages = ["chem_optim"]
+packages = ["Chem_Optim", "Spectro_Optim"]
 
 [tool.setuptools.package-dir]
 "" = "."
