@@ -7,5 +7,5 @@ To get you going, you can simply do the following:
 3) Input the following code: 
     conda env create --name "YOUR_ENV_NAME" -f environments.yml
 
-This will createa conda environment with all the necessary packages installed.
+This will create a conda environment with all the necessary packages installed.
 

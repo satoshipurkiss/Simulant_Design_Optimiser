@@ -7,30 +7,37 @@ import os
 # Try to import scipy, cvxpy, and collections
 try:
     import scipy.optimize as opt
+
     SCIPY_AVAILABLE = True
-except Exception as e:
-    print("SciPy not installed, ensure you do not select scipy-slsqp as a solver or install SciPy")
+except Exception:
+    print(
+        "SciPy not installed, ensure you do not select scipy-slsqp as a solver or install SciPy"
+    )
     SCIPY_AVAILABLE = False
 try:
     from collections import Counter
+
     COUNTER_AVAILABLE = True
-except Exception as e:
+except Exception:
     print("collections not installed, some plots may not be plotted the same")
     COUNTER_AVAILABLE = False
 
 try:
     import cvxpy as cp
+
     CVXPY_AVAILABLE = True
-except Exception as e:
-    print("cvxpy not installed, ensure you do not select cvxpy-continuous as a solver or install cvxpy")
+except Exception:
+    print(
+        "cvxpy not installed, ensure you do not select cvxpy-continuous as a solver or install cvxpy"
+    )
     CVXPY_AVAILABLE = False
 
 try:
-    import ecos
     CVXPY_AVAILABLE = True
-except Exception as e:
+except Exception:
     print("ECOS may not be installed, cvxpy-continuous solver may not work")
     CVXPY_AVAILABLE = False
+
 
 class chem_optimiser:
     """
@@ -116,7 +123,9 @@ class chem_optimiser:
         # --------------------------------
         if solver == "cvxpy-continuous":
             if not CVXPY_AVAILABLE:
-                raise ImportError("CVXPY is not installed, please use a different solver")
+                raise ImportError(
+                    "CVXPY is not installed, please use a different solver"
+                )
             x = cp.Variable(k, nonneg=True)
             objective = cp.Minimize(cp.sum_squares(cp.multiply(W, Fs @ x - t)))
             constraints = [cp.sum(x) == 1]
@@ -132,7 +141,9 @@ class chem_optimiser:
         # --------------------------------
         elif solver == "scipy-slsqp":
             if not SCIPY_AVAILABLE:
-                raise ImportError("SciPy is not installed, please use a different solver")
+                raise ImportError(
+                    "SciPy is not installed, please use a different solver"
+                )
 
             def obj(x):
                 res = W * (Fs.dot(x) - t)
@@ -520,7 +531,7 @@ class chem_optimiser:
             The index should contain feedstock names.
         simulant_df : pandas.DataFrame
             DataFrame containing the target simulant composition. Should include
-            columns for oxide weight percentages and true feedstock proportions.
+            columns for oxide weight percentages.
         feedstock_cols : list of str
             List of column names in simulant_df that correspond to feedstock proportions.
         K_max : int, optional (default=5)
@@ -564,9 +575,7 @@ class chem_optimiser:
         feedstock_df = feedstock_df.loc[feedstock_cols]
 
         # Identify oxide columns and feedstock proportion columns
-        oxide_cols = [
-            col for col in simulant_df.columns if col.endswith("_Wt%")
-        ]
+        oxide_cols = [col for col in simulant_df]
 
         # Convert feedstock_df to matrix form
         # feedstock_df is (n_feedstocks, n_oxides), we need (n_oxides, n_feedstocks)
@@ -584,12 +593,6 @@ class chem_optimiser:
 
         if np.isclose(sum(t), 1.0, atol=0.2):
             t = t / 100.0
-
-        # True feedstock proportions from simulant_df
-        true_x = simulant_df[feedstock_cols].values.flatten()
-        true_sel = [
-            feedstock_cols[i] for i, val in enumerate(true_x) if val > 0
-        ]  #
 
         # Weights: allow dict mapping oxide column names to weights, or array
         if w is None:
@@ -621,15 +624,6 @@ class chem_optimiser:
         # Print results
         if verbose:
             print("\n=== Selection results ===")
-            if true_sel is not None:
-                # print("True selection:", true_sel)
-                print(
-                    "True proportions:",
-                    {
-                        feedstock_cols[i]: f"{float(true_x[i]) * 100:.2f}%"
-                        for i in range(len(feedstock_cols))
-                    },
-                )
 
             # print("Greedy selected:", selected_names)
             print(
@@ -1133,93 +1127,104 @@ class chem_optimiser:
 
         return all_results_df
 
+
 # ...existing code...
 
 # =============================================================================
 # COMPREHENSIVE TESTING FRAMEWORK
 # =============================================================================
 
+
 class TestChemOptimiser:
     """
     Comprehensive testing framework for the chem_optimiser class.
     Tests all functions with various inputs, edge cases, and validates outputs.
     """
-    
+
     def __init__(self):
         self.optimizer = chem_optimiser()
         self.test_results = {}
         self.passed_tests = 0
         self.failed_tests = 0
-        
+
     def log_test(self, test_name, passed, message=""):
         """Log test results"""
-        self.test_results[test_name] = {
-            'passed': passed,
-            'message': message
-        }
+        self.test_results[test_name] = {"passed": passed, "message": message}
         if passed:
             self.passed_tests += 1
             print(f"✓ {test_name}: PASSED {message}")
         else:
             self.failed_tests += 1
             print(f"✗ {test_name}: FAILED {message}")
-    
+
     def create_test_data(self):
         """Create synthetic test data for testing"""
         # Create test feedstock data
         feedstock_data = {
-            'SiO2_Wt%': [45.2, 52.1, 38.7, 60.3, 42.8],
-            'FeO-T_Wt%': [12.8, 8.4, 18.5, 5.2, 15.1],
-            'Al2O3_Wt%': [15.3, 18.7, 12.1, 16.8, 14.2],
-            'MgO_Wt%': [8.1, 5.2, 12.4, 3.7, 9.6],
-            'CaO_Wt%': [6.7, 9.1, 8.9, 7.4, 8.2],
-            'Na2O_Wt%': [2.1, 3.2, 1.8, 2.9, 2.4],
-            'K2O_Wt%': [1.8, 2.4, 1.2, 2.8, 1.9],
-            'TiO2_Wt%': [0.9, 1.1, 1.4, 0.7, 1.2],
-            'SO3_Wt%': [4.2, 2.8, 3.6, 1.8, 3.8],
-            'MnO_Wt%': [0.15, 0.12, 0.18, 0.09, 0.16],
-            'Cr2O3_Wt%': [0.08, 0.05, 0.12, 0.03, 0.09],
-            'P2O5_Wt%': [0.12, 0.18, 0.08, 0.15, 0.11]
+            "SiO2_Wt%": [45.2, 52.1, 38.7, 60.3, 42.8],
+            "FeO-T_Wt%": [12.8, 8.4, 18.5, 5.2, 15.1],
+            "Al2O3_Wt%": [15.3, 18.7, 12.1, 16.8, 14.2],
+            "MgO_Wt%": [8.1, 5.2, 12.4, 3.7, 9.6],
+            "CaO_Wt%": [6.7, 9.1, 8.9, 7.4, 8.2],
+            "Na2O_Wt%": [2.1, 3.2, 1.8, 2.9, 2.4],
+            "K2O_Wt%": [1.8, 2.4, 1.2, 2.8, 1.9],
+            "TiO2_Wt%": [0.9, 1.1, 1.4, 0.7, 1.2],
+            "SO3_Wt%": [4.2, 2.8, 3.6, 1.8, 3.8],
+            "MnO_Wt%": [0.15, 0.12, 0.18, 0.09, 0.16],
+            "Cr2O3_Wt%": [0.08, 0.05, 0.12, 0.03, 0.09],
+            "P2O5_Wt%": [0.12, 0.18, 0.08, 0.15, 0.11],
         }
-        
-        feedstock_names = ['Feedstock_A', 'Feedstock_B', 'Feedstock_C', 'Feedstock_D', 'Feedstock_E']
-        self.test_feedstock_df = pd.DataFrame(feedstock_data, index=feedstock_names)
-        
+
+        feedstock_names = [
+            "Feedstock_A",
+            "Feedstock_B",
+            "Feedstock_C",
+            "Feedstock_D",
+            "Feedstock_E",
+        ]
+        self.test_feedstock_df = pd.DataFrame(
+            feedstock_data, index=feedstock_names
+        )
+
         # Create test simulant data
         simulant_data = {
-            'SiO2_Wt%': [48.5],
-            'FeO-T_Wt%': [10.2],
-            'Al2O3_Wt%': [16.1],
-            'MgO_Wt%': [7.8],
-            'CaO_Wt%': [7.9],
-            'Na2O_Wt%': [2.6],
-            'K2O_Wt%': [2.1],
-            'TiO2_Wt%': [1.0],
-            'SO3_Wt%': [3.2],
-            'MnO_Wt%': [0.14],
-            'Cr2O3_Wt%': [0.07],
-            'P2O5_Wt%': [0.13],
+            "SiO2_Wt%": [48.5],
+            "FeO-T_Wt%": [10.2],
+            "Al2O3_Wt%": [16.1],
+            "MgO_Wt%": [7.8],
+            "CaO_Wt%": [7.9],
+            "Na2O_Wt%": [2.6],
+            "K2O_Wt%": [2.1],
+            "TiO2_Wt%": [1.0],
+            "SO3_Wt%": [3.2],
+            "MnO_Wt%": [0.14],
+            "Cr2O3_Wt%": [0.07],
+            "P2O5_Wt%": [0.13],
             # Add feedstock columns with zeros
-            'Feedstock_A': [0.0],
-            'Feedstock_B': [0.0],
-            'Feedstock_C': [0.0],
-            'Feedstock_D': [0.0],
-            'Feedstock_E': [0.0]
+            "Feedstock_A": [0.0],
+            "Feedstock_B": [0.0],
+            "Feedstock_C": [0.0],
+            "Feedstock_D": [0.0],
+            "Feedstock_E": [0.0],
         }
-        
-        self.test_simulant_df = pd.DataFrame(simulant_data, index=['Test_Simulant'])
-        
+
+        self.test_simulant_df = pd.DataFrame(
+            simulant_data, index=["Test_Simulant"]
+        )
+
         # Create test matrices for low-level functions
-        self.test_F = np.array([
-            [0.45, 0.52, 0.39],  # SiO2
-            [0.13, 0.08, 0.19],  # FeO-T
-            [0.15, 0.19, 0.12],  # Al2O3
-            [0.08, 0.05, 0.12]   # MgO
-        ])
-        
+        self.test_F = np.array(
+            [
+                [0.45, 0.52, 0.39],  # SiO2
+                [0.13, 0.08, 0.19],  # FeO-T
+                [0.15, 0.19, 0.12],  # Al2O3
+                [0.08, 0.05, 0.12],  # MgO
+            ]
+        )
+
         self.test_t = np.array([0.48, 0.10, 0.16, 0.08])
         self.test_w = np.array([1.0, 2.0, 1.5, 1.2])
-        
+
     def test_weighted_rmse(self):
         """Test weighted_rmse function"""
         try:
@@ -1227,373 +1232,613 @@ class TestChemOptimiser:
             pred = np.array([1.0, 2.0, 3.0])
             target = np.array([1.1, 1.9, 3.2])
             rmse = self.optimizer.weighted_rmse(pred, target)
-            expected = np.sqrt(np.mean((pred - target)**2))
-            
+            expected = np.sqrt(np.mean((pred - target) ** 2))
+
             if np.isclose(rmse, expected, rtol=1e-6):
                 self.log_test("weighted_rmse_basic", True, f"RMSE: {rmse:.6f}")
             else:
-                self.log_test("weighted_rmse_basic", False, f"Expected {expected}, got {rmse}")
-            
+                self.log_test(
+                    "weighted_rmse_basic",
+                    False,
+                    f"Expected {expected}, got {rmse}",
+                )
+
             # Test 2: With weights
             weights = np.array([2.0, 1.0, 0.5])
             rmse_weighted = self.optimizer.weighted_rmse(pred, target, weights)
-            expected_weighted = np.sqrt(np.mean((weights * (pred - target))**2))
-            
+            expected_weighted = np.sqrt(
+                np.mean((weights * (pred - target)) ** 2)
+            )
+
             if np.isclose(rmse_weighted, expected_weighted, rtol=1e-6):
-                self.log_test("weighted_rmse_weighted", True, f"Weighted RMSE: {rmse_weighted:.6f}")
+                self.log_test(
+                    "weighted_rmse_weighted",
+                    True,
+                    f"Weighted RMSE: {rmse_weighted:.6f}",
+                )
             else:
-                self.log_test("weighted_rmse_weighted", False, f"Expected {expected_weighted}, got {rmse_weighted}")
-            
+                self.log_test(
+                    "weighted_rmse_weighted",
+                    False,
+                    f"Expected {expected_weighted}, got {rmse_weighted}",
+                )
+
             # Test 3: Edge case - zero differences
             pred_zero = np.array([1.0, 2.0, 3.0])
             target_zero = np.array([1.0, 2.0, 3.0])
             rmse_zero = self.optimizer.weighted_rmse(pred_zero, target_zero)
-            
+
             if np.isclose(rmse_zero, 0.0, atol=1e-10):
-                self.log_test("weighted_rmse_zero", True, f"Zero RMSE: {rmse_zero:.10f}")
+                self.log_test(
+                    "weighted_rmse_zero", True, f"Zero RMSE: {rmse_zero:.10f}"
+                )
             else:
-                self.log_test("weighted_rmse_zero", False, f"Expected 0, got {rmse_zero}")
-                
+                self.log_test(
+                    "weighted_rmse_zero", False, f"Expected 0, got {rmse_zero}"
+                )
+
         except Exception as e:
             self.log_test("weighted_rmse_error", False, f"Exception: {str(e)}")
-    
+
     def test_solve_nnls_sum_to_one(self):
         """Test solve_nnls_sum_to_one function with different solvers"""
-        
+
         # Test with scipy-slsqp solver
         if SCIPY_AVAILABLE:
             try:
                 x, success, obj_val = self.optimizer.solve_nnls_sum_to_one(
                     self.test_F, self.test_t, solver="scipy-slsqp"
                 )
-                
+
                 # Check constraints
                 sum_constraint = np.abs(np.sum(x) - 1.0) < 1e-6
                 non_negative = np.all(x >= -1e-6)
-                
+
                 if success and sum_constraint and non_negative:
-                    self.log_test("solve_nnls_scipy", True, 
-                                f"Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}, Obj: {obj_val:.6f}")
+                    self.log_test(
+                        "solve_nnls_scipy",
+                        True,
+                        f"Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}, Obj: {obj_val:.6f}",
+                    )
                 else:
-                    self.log_test("solve_nnls_scipy", False, 
-                                f"Success: {success}, Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}")
-                    
+                    self.log_test(
+                        "solve_nnls_scipy",
+                        False,
+                        f"Success: {success}, Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}",
+                    )
+
             except Exception as e:
-                self.log_test("solve_nnls_scipy", False, f"Exception: {str(e)}")
+                self.log_test(
+                    "solve_nnls_scipy", False, f"Exception: {str(e)}"
+                )
         else:
             self.log_test("solve_nnls_scipy", False, "SciPy not available")
-        
+
         # Test with cvxpy-continuous solver
         if CVXPY_AVAILABLE:
             try:
                 x, success, obj_val = self.optimizer.solve_nnls_sum_to_one(
                     self.test_F, self.test_t, solver="cvxpy-continuous"
                 )
-                
+
                 sum_constraint = np.abs(np.sum(x) - 1.0) < 1e-6
                 non_negative = np.all(x >= -1e-6)
-                
+
                 if success and sum_constraint and non_negative:
-                    self.log_test("solve_nnls_cvxpy", True, 
-                                f"Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}, Obj: {obj_val:.6f}")
+                    self.log_test(
+                        "solve_nnls_cvxpy",
+                        True,
+                        f"Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}, Obj: {obj_val:.6f}",
+                    )
                 else:
-                    self.log_test("solve_nnls_cvxpy", False, 
-                                f"Success: {success}, Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}")
-                    
+                    self.log_test(
+                        "solve_nnls_cvxpy",
+                        False,
+                        f"Success: {success}, Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}",
+                    )
+
             except Exception as e:
-                self.log_test("solve_nnls_cvxpy", False, f"Exception: {str(e)}")
+                self.log_test(
+                    "solve_nnls_cvxpy", False, f"Exception: {str(e)}"
+                )
         else:
             self.log_test("solve_nnls_cvxpy", False, "CVXPY not available")
-        
+
         # Test edge cases
         try:
             # Empty matrix
-            x_empty, success_empty, obj_empty = self.optimizer.solve_nnls_sum_to_one(
-                np.array([]).reshape(0, 0), np.array([]), solver="scipy-slsqp"
+            x_empty, success_empty, obj_empty = (
+                self.optimizer.solve_nnls_sum_to_one(
+                    np.array([]).reshape(0, 0),
+                    np.array([]),
+                    solver="scipy-slsqp",
+                )
             )
             if len(x_empty) == 0 and not success_empty:
-                self.log_test("solve_nnls_empty", True, "Handled empty matrix correctly")
+                self.log_test(
+                    "solve_nnls_empty", True, "Handled empty matrix correctly"
+                )
             else:
-                self.log_test("solve_nnls_empty", False, f"Unexpected result for empty matrix")
-                
+                self.log_test(
+                    "solve_nnls_empty",
+                    False,
+                    "Unexpected result for empty matrix",
+                )
+
         except Exception as e:
-            self.log_test("solve_nnls_empty", False, f"Exception with empty matrix: {str(e)}")
-    
+            self.log_test(
+                "solve_nnls_empty",
+                False,
+                f"Exception with empty matrix: {str(e)}",
+            )
+
     def test_solve_nnls_sum_to_one_pure(self):
         """Test pure Python solver"""
         try:
             x, success, obj_val = self.optimizer.solve_nnls_sum_to_one_pure(
                 self.test_F, self.test_t, max_iter=1000, lr=0.01
             )
-            
+
             sum_constraint = np.abs(np.sum(x) - 1.0) < 1e-3
             non_negative = np.all(x >= -1e-6)
-            
+
             if success and sum_constraint and non_negative:
-                self.log_test("solve_nnls_pure", True, 
-                            f"Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}, Obj: {obj_val:.6f}")
+                self.log_test(
+                    "solve_nnls_pure",
+                    True,
+                    f"Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}, Obj: {obj_val:.6f}",
+                )
             else:
-                self.log_test("solve_nnls_pure", False, 
-                            f"Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}")
-            
+                self.log_test(
+                    "solve_nnls_pure",
+                    False,
+                    f"Sum: {np.sum(x):.6f}, Min: {np.min(x):.6f}",
+                )
+
             # Test with K_max constraint
-            x_sparse, success_sparse, obj_sparse = self.optimizer.solve_nnls_sum_to_one_pure(
-                self.test_F, self.test_t, K_max=2, max_iter=1000, lr=0.01
+            x_sparse, success_sparse, obj_sparse = (
+                self.optimizer.solve_nnls_sum_to_one_pure(
+                    self.test_F, self.test_t, K_max=2, max_iter=1000, lr=0.01
+                )
             )
-            
+
             num_nonzero = np.sum(x_sparse > 1e-6)
-            
+
             if num_nonzero <= 2:
-                self.log_test("solve_nnls_pure_sparse", True, f"Nonzero components: {num_nonzero}")
+                self.log_test(
+                    "solve_nnls_pure_sparse",
+                    True,
+                    f"Nonzero components: {num_nonzero}",
+                )
             else:
-                self.log_test("solve_nnls_pure_sparse", False, f"Too many nonzero: {num_nonzero}")
-                
+                self.log_test(
+                    "solve_nnls_pure_sparse",
+                    False,
+                    f"Too many nonzero: {num_nonzero}",
+                )
+
         except Exception as e:
             self.log_test("solve_nnls_pure", False, f"Exception: {str(e)}")
-    
+
     def test_greedy_selection(self):
         """Test greedy selection algorithm"""
         try:
-            feedstock_names = ['Feed_A', 'Feed_B', 'Feed_C']
-            
+            feedstock_names = ["Feed_A", "Feed_B", "Feed_C"]
+
             # Test basic greedy selection
-            selected, x_res, final_err, history = self.optimizer.greedy_selection(
-                self.test_F, self.test_t, K_max=3, verbose=False, 
-                feedstock_names=feedstock_names, solver="scipy-slsqp" if SCIPY_AVAILABLE else "pure"
+            selected, x_res, final_err, history = (
+                self.optimizer.greedy_selection(
+                    self.test_F,
+                    self.test_t,
+                    K_max=3,
+                    verbose=False,
+                    feedstock_names=feedstock_names,
+                    solver="scipy-slsqp" if SCIPY_AVAILABLE else "pure",
+                )
             )
-            
+
             # Validate results
             if len(selected) <= 3 and len(selected) > 0:
-                self.log_test("greedy_selection_basic", True, 
-                            f"Selected {len(selected)} feedstocks, Error: {final_err:.6f}")
+                self.log_test(
+                    "greedy_selection_basic",
+                    True,
+                    f"Selected {len(selected)} feedstocks, Error: {final_err:.6f}",
+                )
             else:
-                self.log_test("greedy_selection_basic", False, 
-                            f"Invalid selection count: {len(selected)}")
-            
+                self.log_test(
+                    "greedy_selection_basic",
+                    False,
+                    f"Invalid selection count: {len(selected)}",
+                )
+
             # Check constraints
             sum_constraint = np.abs(np.sum(x_res) - 1.0) < 1e-6
             non_negative = np.all(x_res >= -1e-6)
-            
+
             if sum_constraint and non_negative:
-                self.log_test("greedy_selection_constraints", True, 
-                            f"Sum: {np.sum(x_res):.6f}, Min: {np.min(x_res):.6f}")
+                self.log_test(
+                    "greedy_selection_constraints",
+                    True,
+                    f"Sum: {np.sum(x_res):.6f}, Min: {np.min(x_res):.6f}",
+                )
             else:
-                self.log_test("greedy_selection_constraints", False, 
-                            f"Constraint violation - Sum: {np.sum(x_res):.6f}, Min: {np.min(x_res):.6f}")
-            
+                self.log_test(
+                    "greedy_selection_constraints",
+                    False,
+                    f"Constraint violation - Sum: {np.sum(x_res):.6f}, Min: {np.min(x_res):.6f}",
+                )
+
             # Check history
-            if len(history) > 0 and all('k' in h and 'selected' in h and 'err' in h for h in history):
-                self.log_test("greedy_selection_history", True, f"History length: {len(history)}")
+            if len(history) > 0 and all(
+                "k" in h and "selected" in h and "err" in h for h in history
+            ):
+                self.log_test(
+                    "greedy_selection_history",
+                    True,
+                    f"History length: {len(history)}",
+                )
             else:
-                self.log_test("greedy_selection_history", False, "Invalid history format")
-            
+                self.log_test(
+                    "greedy_selection_history", False, "Invalid history format"
+                )
+
             # Test with weights
-            selected_w, x_res_w, final_err_w, history_w = self.optimizer.greedy_selection(
-                self.test_F, self.test_t, w=self.test_w, K_max=2, verbose=False,
-                feedstock_names=feedstock_names, solver="pure"
+            selected_w, x_res_w, final_err_w, history_w = (
+                self.optimizer.greedy_selection(
+                    self.test_F,
+                    self.test_t,
+                    w=self.test_w,
+                    K_max=2,
+                    verbose=False,
+                    feedstock_names=feedstock_names,
+                    solver="pure",
+                )
             )
-            
+
             if len(selected_w) <= 2:
-                self.log_test("greedy_selection_weighted", True, 
-                            f"Weighted selection: {len(selected_w)} feedstocks")
+                self.log_test(
+                    "greedy_selection_weighted",
+                    True,
+                    f"Weighted selection: {len(selected_w)} feedstocks",
+                )
             else:
-                self.log_test("greedy_selection_weighted", False, 
-                            f"Too many selected with weights: {len(selected_w)}")
-                
+                self.log_test(
+                    "greedy_selection_weighted",
+                    False,
+                    f"Too many selected with weights: {len(selected_w)}",
+                )
+
         except Exception as e:
             self.log_test("greedy_selection", False, f"Exception: {str(e)}")
-    
+
     def test_feedstock_optim_oxide_chem(self):
         """Test main optimization function"""
         try:
             feedstock_cols = list(self.test_feedstock_df.index)
-            
+
             result = self.optimizer.feedstock_optim_oxide_chem(
                 feedstock_df=self.test_feedstock_df,
                 simulant_df=self.test_simulant_df,
                 feedstock_cols=feedstock_cols,
                 K_max=6,
                 verbose=False,
-                solver="pure"
+                solver="pure",
             )
-            
+
             # Unpack results
-            t, pred, selected_names, x_res, err, oxide_results, feedstock_results, history = result
-            
+            (
+                t,
+                pred,
+                selected_names,
+                x_res,
+                err,
+                oxide_results,
+                feedstock_results,
+                history,
+            ) = result
+
             # Validate outputs
             if len(t) == len(pred) and len(t) > 0:
-                self.log_test("feedstock_optim_target_pred", True, 
-                            f"Target/Pred length: {len(t)}")
+                self.log_test(
+                    "feedstock_optim_target_pred",
+                    True,
+                    f"Target/Pred length: {len(t)}",
+                )
             else:
-                self.log_test("feedstock_optim_target_pred", False, 
-                            f"Mismatched lengths: t={len(t)}, pred={len(pred)}")
-            
+                self.log_test(
+                    "feedstock_optim_target_pred",
+                    False,
+                    f"Mismatched lengths: t={len(t)}, pred={len(pred)}",
+                )
+
             # Check DataFrames
-            expected_oxide_cols = ['Oxide', 'Target_wt%', 'Predicted_wt%', 'Difference_wt%']
-            if all(col in oxide_results.columns for col in expected_oxide_cols):
-                self.log_test("feedstock_optim_oxide_df", True, 
-                            f"Oxide results shape: {oxide_results.shape}")
+            expected_oxide_cols = [
+                "Oxide",
+                "Target_wt%",
+                "Predicted_wt%",
+                "Difference_wt%",
+            ]
+            if all(
+                col in oxide_results.columns for col in expected_oxide_cols
+            ):
+                self.log_test(
+                    "feedstock_optim_oxide_df",
+                    True,
+                    f"Oxide results shape: {oxide_results.shape}",
+                )
             else:
-                self.log_test("feedstock_optim_oxide_df", False, 
-                            f"Missing columns in oxide_results")
-            
-            expected_feedstock_cols = ['Feedstock', 'Proportion']
-            if all(col in feedstock_results.columns for col in expected_feedstock_cols):
-                self.log_test("feedstock_optim_feedstock_df", True, 
-                            f"Feedstock results shape: {feedstock_results.shape}")
+                self.log_test(
+                    "feedstock_optim_oxide_df",
+                    False,
+                    "Missing columns in oxide_results",
+                )
+
+            expected_feedstock_cols = ["Feedstock", "Proportion"]
+            if all(
+                col in feedstock_results.columns
+                for col in expected_feedstock_cols
+            ):
+                self.log_test(
+                    "feedstock_optim_feedstock_df",
+                    True,
+                    f"Feedstock results shape: {feedstock_results.shape}",
+                )
             else:
-                self.log_test("feedstock_optim_feedstock_df", False, 
-                            f"Missing columns in feedstock_results")
-            
+                self.log_test(
+                    "feedstock_optim_feedstock_df",
+                    False,
+                    "Missing columns in feedstock_results",
+                )
+
             # Test error value
             if err >= 0 and np.isfinite(err):
-                self.log_test("feedstock_optim_error", True, f"Error: {err:.6f}")
+                self.log_test(
+                    "feedstock_optim_error", True, f"Error: {err:.6f}"
+                )
             else:
-                self.log_test("feedstock_optim_error", False, f"Invalid error: {err}")
-                
+                self.log_test(
+                    "feedstock_optim_error", False, f"Invalid error: {err}"
+                )
+
         except Exception as e:
             self.log_test("feedstock_optim", False, f"Exception: {str(e)}")
-    
+
     def test_apply_and_plot_oxide_chem(self):
         """Test the comprehensive optimization and plotting function"""
         try:
             feedstock_cols = list(self.test_feedstock_df.index)
-            
+
             # Test with minimal parameters
             all_results_df = self.optimizer.apply_and_plot_oxide_chem(
                 simulant_df=self.test_simulant_df,
                 feedstock_df=self.test_feedstock_df,
-                K_max=6,    # Simulants typically use up to 5 feedstocks, + 1 for robustness
+                K_max=6,  # Simulants typically use up to 5 feedstocks, + 1 for robustness
                 solvers=["pure"],  # Use pure solver to avoid dependency issues
                 feedstock_cols=feedstock_cols,
                 verbose=False,
                 plot=False,  # Disable plotting for automated testing
-                w=None
+                w=None,
             )
-            
+
             # Validate results DataFrame
-            expected_columns = ['simulant', 'target', 'prediction', 'selected_feedstocks', 
-                              'selected_feedstock_proportions', 'error', 'oxide_results', 
-                              'feedstock_results', 'history', 'K_max', 'solver']
-            
+            expected_columns = [
+                "simulant",
+                "target",
+                "prediction",
+                "selected_feedstocks",
+                "selected_feedstock_proportions",
+                "error",
+                "oxide_results",
+                "feedstock_results",
+                "history",
+                "K_max",
+                "solver",
+            ]
+
             if all(col in all_results_df.columns for col in expected_columns):
-                self.log_test("apply_and_plot_columns", True, 
-                            f"Results shape: {all_results_df.shape}")
+                self.log_test(
+                    "apply_and_plot_columns",
+                    True,
+                    f"Results shape: {all_results_df.shape}",
+                )
             else:
-                missing = [col for col in expected_columns if col not in all_results_df.columns]
-                self.log_test("apply_and_plot_columns", False, 
-                            f"Missing columns: {missing}")
-            
+                missing = [
+                    col
+                    for col in expected_columns
+                    if col not in all_results_df.columns
+                ]
+                self.log_test(
+                    "apply_and_plot_columns",
+                    False,
+                    f"Missing columns: {missing}",
+                )
+
             # Check that we have results for each K_max
-            unique_k_max = all_results_df['K_max'].unique()
-            if len(unique_k_max) == 3 and all(k in [1, 2, 3] for k in unique_k_max):
-                self.log_test("apply_and_plot_k_max", True, 
-                            f"K_max values: {sorted(unique_k_max)}")
+            unique_k_max = all_results_df["K_max"].unique()
+            if len(unique_k_max) == 3 and all(
+                k in [1, 2, 3] for k in unique_k_max
+            ):
+                self.log_test(
+                    "apply_and_plot_k_max",
+                    True,
+                    f"K_max values: {sorted(unique_k_max)}",
+                )
             else:
-                self.log_test("apply_and_plot_k_max", False, 
-                            f"Unexpected K_max values: {unique_k_max}")
-            
+                self.log_test(
+                    "apply_and_plot_k_max",
+                    False,
+                    f"Unexpected K_max values: {unique_k_max}",
+                )
+
             # Check error trends (should generally decrease or stay same with more feedstocks)
-            k1_error = all_results_df[all_results_df['K_max'] == 1]['error'].iloc[0]
-            k3_error = all_results_df[all_results_df['K_max'] == 3]['error'].iloc[0]
-            
-            if k3_error <= k1_error + 1e-6:  # Allow small numerical differences
-                self.log_test("apply_and_plot_error_trend", True, 
-                            f"Error improved: {k1_error:.6f} → {k3_error:.6f}")
+            k1_error = all_results_df[all_results_df["K_max"] == 1][
+                "error"
+            ].iloc[0]
+            k3_error = all_results_df[all_results_df["K_max"] == 3][
+                "error"
+            ].iloc[0]
+
+            if (
+                k3_error <= k1_error + 1e-6
+            ):  # Allow small numerical differences
+                self.log_test(
+                    "apply_and_plot_error_trend",
+                    True,
+                    f"Error improved: {k1_error:.6f} → {k3_error:.6f}",
+                )
             else:
-                self.log_test("apply_and_plot_error_trend", False, 
-                            f"Error worsened: {k1_error:.6f} → {k3_error:.6f}")
-                
+                self.log_test(
+                    "apply_and_plot_error_trend",
+                    False,
+                    f"Error worsened: {k1_error:.6f} → {k3_error:.6f}",
+                )
+
         except Exception as e:
             self.log_test("apply_and_plot", False, f"Exception: {str(e)}")
-    
+
     def test_edge_cases(self):
         """Test various edge cases and error conditions"""
-        
+
         # Test 1: Single feedstock case
         try:
             single_F = self.test_F[:, :1]  # Only one feedstock
             selected, x_res, err, history = self.optimizer.greedy_selection(
                 single_F, self.test_t, K_max=5, verbose=False, solver="pure"
             )
-            
+
             if len(selected) == 1 and np.isclose(x_res[0], 1.0, rtol=1e-6):
-                self.log_test("edge_case_single_feedstock", True, 
-                            f"Single feedstock handled correctly")
+                self.log_test(
+                    "edge_case_single_feedstock",
+                    True,
+                    "Single feedstock handled correctly",
+                )
             else:
-                self.log_test("edge_case_single_feedstock", False, 
-                            f"Single feedstock not handled correctly")
+                self.log_test(
+                    "edge_case_single_feedstock",
+                    False,
+                    "Single feedstock not handled correctly",
+                )
         except Exception as e:
-            self.log_test("edge_case_single_feedstock", False, f"Exception: {str(e)}")
-        
+            self.log_test(
+                "edge_case_single_feedstock", False, f"Exception: {str(e)}"
+            )
+
         # Test 2: Perfect match case
         try:
             # Create a case where target exactly matches one feedstock
             perfect_F = np.eye(3)  # Identity matrix
-            perfect_t = np.array([0, 1, 0])  # Should exactly match second column
-            
+            perfect_t = np.array(
+                [0, 1, 0]
+            )  # Should exactly match second column
+
             selected, x_res, err, history = self.optimizer.greedy_selection(
                 perfect_F, perfect_t, K_max=3, verbose=False, solver="pure"
             )
-            
+
             if err < 1e-6:
-                self.log_test("edge_case_perfect_match", True, f"Perfect match error: {err:.8f}")
+                self.log_test(
+                    "edge_case_perfect_match",
+                    True,
+                    f"Perfect match error: {err:.8f}",
+                )
             else:
-                self.log_test("edge_case_perfect_match", False, f"Perfect match error too high: {err:.8f}")
+                self.log_test(
+                    "edge_case_perfect_match",
+                    False,
+                    f"Perfect match error too high: {err:.8f}",
+                )
         except Exception as e:
-            self.log_test("edge_case_perfect_match", False, f"Exception: {str(e)}")
-        
+            self.log_test(
+                "edge_case_perfect_match", False, f"Exception: {str(e)}"
+            )
+
         # Test 3: Very small target values
         try:
             small_t = self.test_t * 1e-6
             selected, x_res, err, history = self.optimizer.greedy_selection(
                 self.test_F, small_t, K_max=2, verbose=False, solver="pure"
             )
-            
+
             if np.isfinite(err) and err >= 0:
-                self.log_test("edge_case_small_values", True, f"Small values handled, error: {err:.8e}")
+                self.log_test(
+                    "edge_case_small_values",
+                    True,
+                    f"Small values handled, error: {err:.8e}",
+                )
             else:
-                self.log_test("edge_case_small_values", False, f"Small values failed, error: {err}")
+                self.log_test(
+                    "edge_case_small_values",
+                    False,
+                    f"Small values failed, error: {err}",
+                )
         except Exception as e:
-            self.log_test("edge_case_small_values", False, f"Exception: {str(e)}")
-    
+            self.log_test(
+                "edge_case_small_values", False, f"Exception: {str(e)}"
+            )
+
     def test_data_validation(self):
         """Test data validation and input checking"""
-        
+
         # Test 1: Mismatched dimensions
         try:
             wrong_F = self.test_F[:-1, :]  # Remove one row
             try:
-                selected, x_res, err, history = self.optimizer.greedy_selection(
-                    wrong_F, self.test_t, K_max=2, verbose=False, solver="pure"
+                selected, x_res, err, history = (
+                    self.optimizer.greedy_selection(
+                        wrong_F,
+                        self.test_t,
+                        K_max=2,
+                        verbose=False,
+                        solver="pure",
+                    )
                 )
-                self.log_test("data_validation_dimensions", False, 
-                            "Should have failed with mismatched dimensions")
+                self.log_test(
+                    "data_validation_dimensions",
+                    False,
+                    "Should have failed with mismatched dimensions",
+                )
             except:
-                self.log_test("data_validation_dimensions", True, 
-                            "Correctly caught dimension mismatch")
+                self.log_test(
+                    "data_validation_dimensions",
+                    True,
+                    "Correctly caught dimension mismatch",
+                )
         except Exception as e:
-            self.log_test("data_validation_dimensions", True, f"Caught error: {type(e).__name__}")
-        
+            self.log_test(
+                "data_validation_dimensions",
+                True,
+                f"Caught error: {type(e).__name__}",
+            )
+
         # Test 2: Invalid solver
         try:
             try:
                 x, success, obj = self.optimizer.solve_nnls_sum_to_one(
                     self.test_F, self.test_t, solver="invalid_solver"
                 )
-                self.log_test("data_validation_solver", False, 
-                            "Should have failed with invalid solver")
+                self.log_test(
+                    "data_validation_solver",
+                    False,
+                    "Should have failed with invalid solver",
+                )
             except ValueError:
-                self.log_test("data_validation_solver", True, 
-                            "Correctly caught invalid solver")
+                self.log_test(
+                    "data_validation_solver",
+                    True,
+                    "Correctly caught invalid solver",
+                )
         except Exception as e:
-            self.log_test("data_validation_solver", True, f"Caught error: {type(e).__name__}")
-        
+            self.log_test(
+                "data_validation_solver",
+                True,
+                f"Caught error: {type(e).__name__}",
+            )
+
         # Test 3: Missing columns in DataFrames
         try:
             # Create DataFrame missing oxide columns
-            bad_simulant = self.test_simulant_df.drop(columns=['SiO2_Wt%'])
-            
+            bad_simulant = self.test_simulant_df.drop(columns=["SiO2_Wt%"])
+
             try:
                 result = self.optimizer.feedstock_optim_oxide_chem(
                     feedstock_df=self.test_feedstock_df,
@@ -1601,94 +1846,120 @@ class TestChemOptimiser:
                     feedstock_cols=list(self.test_feedstock_df.index),
                     K_max=2,
                     verbose=False,
-                    solver="pure"
+                    solver="pure",
                 )
                 # If it doesn't fail, check if it handled gracefully
-                self.log_test("data_validation_missing_columns", True, 
-                            "Handled missing columns gracefully")
+                self.log_test(
+                    "data_validation_missing_columns",
+                    True,
+                    "Handled missing columns gracefully",
+                )
             except Exception as inner_e:
-                self.log_test("data_validation_missing_columns", True, 
-                            f"Correctly caught missing column error: {type(inner_e).__name__}")
+                self.log_test(
+                    "data_validation_missing_columns",
+                    True,
+                    f"Correctly caught missing column error: {type(inner_e).__name__}",
+                )
         except Exception as e:
-            self.log_test("data_validation_missing_columns", True, f"Handled error: {type(e).__name__}")
-    
+            self.log_test(
+                "data_validation_missing_columns",
+                True,
+                f"Handled error: {type(e).__name__}",
+            )
+
     def run_all_tests(self):
         """Run all tests and provide summary"""
         print("=" * 80)
         print("RUNNING COMPREHENSIVE TESTS FOR CHEM_OPTIMISER")
         print("=" * 80)
-        
+
         # Create test data
         print("\n📊 Creating test data...")
         self.create_test_data()
-        
+
         # Run individual test suites
         print("\n🧪 Testing weighted_rmse function...")
         self.test_weighted_rmse()
-        
+
         print("\n🧪 Testing solve_nnls_sum_to_one function...")
         self.test_solve_nnls_sum_to_one()
-        
+
         print("\n🧪 Testing solve_nnls_sum_to_one_pure function...")
         self.test_solve_nnls_sum_to_one_pure()
-        
+
         print("\n🧪 Testing greedy_selection function...")
         self.test_greedy_selection()
-        
+
         print("\n🧪 Testing feedstock_optim_oxide_chem function...")
         self.test_feedstock_optim_oxide_chem()
-        
+
         print("\n🧪 Testing apply_and_plot_oxide_chem function...")
         self.test_apply_and_plot_oxide_chem()
-        
+
         print("\n🧪 Testing edge cases...")
         self.test_edge_cases()
-        
+
         print("\n🧪 Testing data validation...")
         self.test_data_validation()
-        
+
         # Summary
         print("\n" + "=" * 80)
         print("TEST SUMMARY")
         print("=" * 80)
-        
+
         total_tests = self.passed_tests + self.failed_tests
-        pass_rate = (self.passed_tests / total_tests * 100) if total_tests > 0 else 0
-        
+        pass_rate = (
+            (self.passed_tests / total_tests * 100) if total_tests > 0 else 0
+        )
+
         print(f"Total Tests: {total_tests}")
         print(f"Passed: {self.passed_tests}")
         print(f"Failed: {self.failed_tests}")
         print(f"Pass Rate: {pass_rate:.1f}%")
-        
+
         if self.failed_tests > 0:
-            print(f"\n❌ FAILED TESTS:")
+            print("\n❌ FAILED TESTS:")
             for test_name, result in self.test_results.items():
-                if not result['passed']:
+                if not result["passed"]:
                     print(f"  • {test_name}: {result['message']}")
-        
-        print(f"\n📋 DEPENDENCY STATUS:")
-        print(f"  • SciPy: {'✓ Available' if SCIPY_AVAILABLE else '✗ Not Available'}")
-        print(f"  • CVXPY: {'✓ Available' if CVXPY_AVAILABLE else '✗ Not Available'}")
-        print(f"  • Collections: {'✓ Available' if COUNTER_AVAILABLE else '✗ Not Available'}")
-        
+
+        print("\n📋 DEPENDENCY STATUS:")
+        print(
+            f"  • SciPy: {'✓ Available' if SCIPY_AVAILABLE else '✗ Not Available'}"
+        )
+        print(
+            f"  • CVXPY: {'✓ Available' if CVXPY_AVAILABLE else '✗ Not Available'}"
+        )
+        print(
+            f"  • Collections: {'✓ Available' if COUNTER_AVAILABLE else '✗ Not Available'}"
+        )
+
         if pass_rate >= 90:
-            print(f"\n🎉 EXCELLENT! All major functionality is working correctly.")
+            print(
+                "\n🎉 EXCELLENT! All major functionality is working correctly."
+            )
         elif pass_rate >= 70:
-            print(f"\n✅ GOOD! Most functionality is working. Check failed tests for minor issues.")
+            print(
+                "\n✅ GOOD! Most functionality is working. Check failed tests for minor issues."
+            )
         else:
-            print(f"\n⚠️  WARNING! Several tests failed. Review implementation and dependencies.")
-        
+            print(
+                "\n⚠️  WARNING! Several tests failed. Review implementation and dependencies."
+            )
+
         return self.test_results
+
 
 def run_comprehensive_tests():
     """
     Convenience function to run all tests.
-    Usage: 
+    Usage:
         from chem_optimiser import run_comprehensive_tests
         run_comprehensive_tests()
     """
     tester = TestChemOptimiser()
     return tester.run_all_tests()
+
 
 # Auto-run tests if this file is executed directly
 if __name__ == "__main__":
