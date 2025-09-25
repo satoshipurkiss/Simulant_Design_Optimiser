@@ -702,10 +702,24 @@ class spec_optimiser:
             history,
         )
 
-    def apply_and_plot_oxide_chem(
+    def gaussian(self, x, amp, mean, std):
+        return amp * np.exp(-((x - mean) ** 2) / (2 * std**2))
+
+    def sum_of_gaussians(self, x, *params):
+        n_gauss = len(params) // 3
+        y = np.zeros_like(x)
+        for i in range(n_gauss):
+            amp = params[3 * i]
+            mean = params[3 * i + 1]
+            std = params[3 * i + 2]
+            y += self.gaussian(x, amp, mean, std)
+        return y
+
+    def apply_and_plot_spectra(
         self,
         simulant_df: pd.DataFrame,
         feedstock_df: pd.DataFrame,
+        data_input: str,
         K_max: int = 5,
         solvers: list[str] = ["scipy-slsqp", "cvxpy-continuous", "pure"],
         feedstock_cols: list[str] = None,
@@ -846,84 +860,164 @@ class spec_optimiser:
                 fig, axs = plt.subplots(2, 2, figsize=(14, 10))
                 axs = axs.flatten()
 
-                # --- 1. Input vs Output Chemistry (Best Solver, Best K_max) ---
+                # --- 1. Input vs Output Spectroscopy (Best Solver, Best K_max) ---
                 ax = axs[0]
                 # Use best_solver and best_k_max to select the best result
                 best_result = best_solver_data[
                     best_solver_data["K_max"] == best_k_max
                 ].iloc[0]
-                oxide_results = best_result[
-                    "oxide_results"
-                ]  # Columns: Oxide, Target_wt%, Predicted_wt%
+                oxide_results = best_result["oxide_results"]
 
-                # Bar positions
-                x_positions = np.arange(len(oxide_results["Oxide"]))
+                if data_input == "Spectra":
+                    # # Get the unique spectrum names from the summary DataFrame's index
+                    x = np.arange(750, 1251, 1)
+                    n_gauss = (
+                        len(oxide_results) // 4
+                    )  # 4 rows per Gaussian (Amplitude, HWHM, Mean, Std)
+                    sum_target = np.zeros_like(x, dtype=float)
+                    sum_pred = np.zeros_like(x, dtype=float)
 
-                # Plot bars
-                ax.bar(
-                    x_positions - 0.2,
-                    oxide_results["Target_wt%"],
-                    width=0.4,
-                    label="Target",
-                    align="center",
-                )
-                ax.bar(
-                    x_positions + 0.2,
-                    oxide_results["Predicted_wt%"],
-                    width=0.4,
-                    label="Predicted",
-                    align="center",
-                )
+                    for i in range(n_gauss):
+                        amp_t = oxide_results.loc[i * 4, "Target_wt%"]
+                        mean_t = oxide_results.loc[i * 4 + 2, "Target_wt%"]
+                        std_t = oxide_results.loc[i * 4 + 3, "Target_wt%"]
 
-                # Add error text above predicted bars
-                for i, err in enumerate(oxide_results["Difference_wt%"]):
-                    y_pos = max(
-                        oxide_results["Predicted_wt%"].iloc[i],
-                        oxide_results["Target_wt%"].iloc[i],
+                        amp_p = oxide_results.loc[i * 4, "Predicted_wt%"]
+                        mean_p = oxide_results.loc[i * 4 + 2, "Predicted_wt%"]
+                        std_p = oxide_results.loc[i * 4 + 3, "Predicted_wt%"]
+
+                        largest_index = np.argmax([amp_t, amp_p])
+
+                        # Only plot if amplitude is nonzero
+                        if amp_t != 0:
+                            y_t = self.gaussian(x, amp_t, mean_t, std_t)
+                            sum_target += y_t
+                            ax.plot(
+                                x,
+                                y_t,
+                                "b:",
+                                alpha=0.5,
+                                label="Target Gaussians"
+                                if i == largest_index
+                                else None,
+                            )
+                        if amp_p != 0:
+                            y_p = self.gaussian(x, amp_p, mean_p, std_p)
+                            sum_pred += y_p
+                            ax.plot(
+                                x,
+                                y_p,
+                                "r:",
+                                alpha=0.5,
+                                label="Predicted Gaussians"
+                                if i == largest_index
+                                else None,
+                            )
+
+                    ax.plot(
+                        x,
+                        sum_target,
+                        "b-",
+                        linewidth=2,
+                        label="Target Spectrum",
                     )
-                    # Show error above predicted bar
-                    ax.text(
-                        x_positions[i],
-                        y_pos + 4.5,
-                        f"Δ: {err:.2f}",
-                        ha="center",
-                        va="bottom",
-                        fontsize=8,
-                        rotation=0,
-                        color="red",
-                    )
-                    # Show target and predicted wt% between top of bar and error
-                    ax.text(
-                        x_positions[i],
-                        y_pos + 2.25,
-                        f"T:{oxide_results['Target_wt%'].iloc[i]:.2f}",
-                        ha="center",
-                        va="bottom",
-                        fontsize=8,
-                        color="blue",
+                    ax.plot(
+                        x,
+                        sum_pred,
+                        "r-",
+                        linewidth=2,
+                        label="Predicted Spectrum",
                     )
 
-                    ax.text(
-                        x_positions[i],
-                        y_pos + 0.25,
-                        f"P:{oxide_results['Predicted_wt%'].iloc[i]:.2f}",
-                        ha="center",
-                        va="bottom",
-                        fontsize=8,
-                        color="orange",
+                    rmse = np.sqrt(np.mean((sum_target - sum_pred) ** 2))
+                    r2 = 1 - np.sum((sum_target - sum_pred) ** 2) / np.sum(
+                        (sum_target - np.mean(sum_target)) ** 2
                     )
 
-                # Labels & formatting
-                ax.set_title(
-                    f"{simulant_id} – Input vs Output Oxide Chemistry\n(Best Solver: {best_solver}, No. Feedstocks: {best_k_max})"
-                )
-                ax.set_ylabel("Oxide Wt%")
-                ax.set_xticks(x_positions)
-                ax.set_xticklabels(
-                    oxide_results["Oxide"], rotation=45, ha="right"
-                )
-                ax.legend()
-                ax.grid(True, alpha=0.3)
+                    ax.set_title(
+                        f"Target vs Predicted Gaussian Spectrum\nRMSE: {rmse:.4f}, R²: {r2:.4f}"
+                    )
+                    ax.set_xlabel("Wavelength")
+                    ax.set_ylabel("Amplitude")
+                    ax.set_xlim(750, 1250)
+                    ax.set_ylim(0, max(sum_target.max(), sum_pred.max()) * 1.1)
+                    ax.legend()
+                    ax.grid(True)
+
+                elif data_input == "Oxides":
+                    # Bar positions
+                    x_positions = np.arange(len(oxide_results["Oxide"]))
+
+                    # Plot bars
+                    ax.bar(
+                        x_positions - 0.2,
+                        oxide_results["Target_wt%"],
+                        width=0.4,
+                        label="Target",
+                        align="center",
+                    )
+                    ax.bar(
+                        x_positions + 0.2,
+                        oxide_results["Predicted_wt%"],
+                        width=0.4,
+                        label="Predicted",
+                        align="center",
+                    )
+
+                    # Add error text above predicted bars
+                    for i, err in enumerate(oxide_results["Difference_wt%"]):
+                        y_pos = max(
+                            oxide_results["Predicted_wt%"].iloc[i],
+                            oxide_results["Target_wt%"].iloc[i],
+                        )
+                        # Show error above predicted bar
+                        ax.text(
+                            x_positions[i],
+                            y_pos + 4.5,
+                            f"Δ: {err:.2f}",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                            rotation=0,
+                            color="red",
+                        )
+                        # Show target and predicted wt% between top of bar and error
+                        ax.text(
+                            x_positions[i],
+                            y_pos + 2.25,
+                            f"T:{oxide_results['Target_wt%'].iloc[i]:.2f}",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                            color="blue",
+                        )
+
+                        ax.text(
+                            x_positions[i],
+                            y_pos + 0.25,
+                            f"P:{oxide_results['Predicted_wt%'].iloc[i]:.2f}",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                            color="orange",
+                        )
+
+                    # Labels & formatting
+                    ax.set_title(
+                        f"{simulant_id} – Input vs Output Oxide Chemistry\n(Best Solver: {best_solver}, No. Feedstocks: {best_k_max})"
+                    )
+                    ax.set_ylabel("Oxide Wt%")
+                    ax.set_xticks(x_positions)
+                    ax.set_xticklabels(
+                        oxide_results["Oxide"], rotation=45, ha="right"
+                    )
+                    ax.legend()
+                    ax.grid(True, alpha=0.3)
+
+                else:
+                    raise ValueError(
+                        "data_input must be either 'Spectra' or 'Oxides'"
+                    )
 
                 # --- 2. Feedstock Proportions (Best Solver, Best K_max Under Threshold) ---
                 ax = axs[1]
