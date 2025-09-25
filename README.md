@@ -40,9 +40,5 @@ For further information, please read the relevant README file.
 # Spectro_Converter
 This module can be used to convert batches of data extracted from a Fourier Transform Infrared (FTIR), using the PerkinElmer software.
 Specifically, it converts individual sp files of individual spectra, and converts this into a coadded spectrum for each feedstock.
-This measured coadded spectrum is then approximated by a sum of eight gaussian distributions. 
-
-The methodology in which these gaussian distributions should not be changed (e.g. number of gaussians), unless you then analyse all your data similarly. 
-In order for the Sim_Optim module to work appropriately, all input feedstocks and simulant targets should be analysed in the same way.
 
 For further information, please read the relevant README file.
