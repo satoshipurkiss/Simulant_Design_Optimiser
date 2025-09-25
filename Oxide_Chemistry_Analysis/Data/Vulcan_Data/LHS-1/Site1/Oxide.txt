@@ -1,0 +1,16 @@
+	Map Sum Spectrum
+Element	Weight %	s
+O	46.6	0.2			
+Si	22.2	0.1			
+Al	15.1	0.1			
+Ca	10.6	0.1			
+Na	2.0	0.0			
+Fe	1.7	0.1			
+Mg	0.8	0.0			
+K	0.5	0.0			
+Mo	0.2	0.2			
+Ti	0.2	0.0			
+Mn	0.1	0.1			
+Cr	0.1	0.1			
+P	0.0	0.0			
+S	0.0	0.1			

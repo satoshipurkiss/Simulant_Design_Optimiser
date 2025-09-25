@@ -1,0 +1,16 @@
+	Map Sum Spectrum
+Element	Atomic %	s
+O	62.3				
+Si	16.0				
+Al	12.1				
+Ca	5.3				
+Na	2.0				
+Fe	0.9				
+Mg	0.9				
+Cu	0.2				
+K	0.1				
+Ti	0.1				
+P	0.0				
+Mn	0.0				
+S	0.0				
+Cr	0.0				

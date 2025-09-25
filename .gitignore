@@ -205,3 +205,4 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+Spectroscopy_Analysis/Data/Apollo_Data/Bulk_6748196_smoothed.fsm
