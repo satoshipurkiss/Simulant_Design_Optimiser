@@ -1,48 +1,48 @@
-# Simulant_Design_Optimiser
-Package to help design simulant for extra-planetary exploration
+# Oxide_Chemistry_Analysis
 
-# Package Setup
-To get you going, you can simply do the following:
-If running Linux and Anaconda is installed:
-1) Open the terminal
-2) Navigate to the folder this README file is in. 
-3) Input the following code: 
-    conda env create --name Sim_Optim -f environments.yml
+This folder contains scripts and data for analysing oxide chemistry from various geological samples. The main focus is on processing and converting raw oxide data into usable formats for further scientific analysis.
 
-This will create a conda environment called Sim_Optim with all the necessary packages installed.
+## Folder Structure
 
-If you are not running Anaconda on Linux, you can create a virtual environment manually:
+- **Oxide_Chemistry_Converter.ipynb**  
+  Jupyter notebook for converting and analysing oxide chemistry data.
 
-1) (https://python.land/virtual-environments/virtualen)
-2) Activate the virtual environment
-3) Input the following line of code to install the required packages
-    pip install -r requirements.txt
+- **Data/**  
+  Contains all raw and processed data files.
+  - **Processed_Data/**  
+    Pre-processed CSV files for quick access and analysis.
+    - `end_members.csv`, `end_members_no_combine.csv`: End member compositions.
+    - `Vulcan_raw_weight_pct.csv`, `vulcan_sem_oxide.csv`: Vulcan sample oxide data.
+  - **Vulcan_Data/**  
+    Raw data from Vulcan and other geological samples, organised by sample and site.
+    - Each sample (e.g., `16CY02`, `16GB02`, `Anorthosite_Agglutinate`, etc.) contains subfolders for individual sites.
+    - Each site folder typically includes:
+      - `Atomic.txt`: Atomic composition data.
+      - `Map Sum Spectrum.txt`: Spectrum data.
+      - `Oxide.txt`: Oxide composition data.
+      ***NOTE***
+        This data format was manually created and formatted by copying to clipboard from AztecOne SEM software. Please change methodology if you do not want to do this for each SEM chemistry measurement.
 
+## Usage
 
-# Sim_Optim
-This package produces a reccomendation for feedstock design, given a target and input feedstock oxide chemistry or MidIR Spectroscopy.
-It requires input of a tabular dataset (excel, csv, txt, etc) in the correct format. 
+1. **Data Preparation:**  
+   Place raw data files in the appropriate subfolders under `Data/Vulcan_Data/`.
 
-The correct format can be found in the example dataset which characterises the ESA Vulcan Analogue Sample Facility feedstocks.
-    For more information on the ESA Vulcan Facility, please contact May Martin (May.Martin@ext.esa.int).
+2. **Data Processing:**  
+   Use the `Oxide_Chemistry_Converter.ipynb` notebook to process raw data and generate summary tables or visualisations.
 
-To produce data in the correct format, this can be done manually, or by using the Oxide_Converter and Spectro_Converter modules.
+3. **Analysis:**  
+   Processed data in `Data/Processed_Data/` can be used for further statistical or chemical analysis.
 
-For further information, please read the relevant README file.
+## Requirements
 
+- Python 3.x
+- Jupyter Notebook
+- pandas, numpy (for data manipulation)
+- matplotlib, seaborn (for plotting, if needed)
 
-# Oxide_Converter
-This module can be used to convert batches of data extracted from a Scanning Electron Microscope (SEM), using the AztecOne software.
-Specifically, it converts individual txt files of Element Wt%, and converts this into an average Oxide Wt% for each feedstock.
+## Notes
 
-For further information, please read the relevant README file.
-
-# Spectro_Converter
-This module can be used to convert batches of data extracted from a Fourier Transform Infrared (FTIR), using the PerkinElmer software.
-Specifically, it converts individual sp files of individual spectra, and converts this into a coadded spectrum for each feedstock.
-This measured coadded spectrum is then approximated by a sum of eight gaussian distributions. 
-
-The methodology in which these gaussian distributions should not be changed (e.g. number of gaussians), unless you then analyse all your data similarly. 
-In order for the Sim_Optim module to work appropriately, all input feedstocks and simulant targets should be analysed in the same way.
-
-For further information, please read the relevant README file.
+- Data is organised by sample and site for traceability.
+- Processed data files are updated as new analyses are performed.
+- For questions or contributions, please contact the repository maintainer.

@@ -1,29 +1,31 @@
-# Optimiser.ipynb & chem_optimiser.py Documentation
+# Sim_Optim Documentation
 
 ## Overview
 
 This repository contains two main components:
 
-- **optimiser.ipynb**: A Jupyter notebook for running and experimenting with chemical optimisation tasks.
-- **chem_optimiser.py**: A Python module implementing the core optimisation logic.
+- **Sim_Optimiser.ipynb**: A Jupyter notebook for running and experimenting with optimisation tasks.
+- **Sim_Optim.py**: A Python module implementing the core optimisation logic.
 
 ---
 
-## optimiser.ipynb
+## Sim_Optimiser.ipynb
 
 ### Purpose
 
 The notebook provides an interactive environment to:
 
-- Load chemical datasets.
+- Load datasets.
 - Configure optimisation parameters.
-- Run optimisation routines using `chem_optimiser.py`.
+- Run optimisation routines using `Sim_Optim.py`.
 - Visualise and analyse results.
 
 ## Default dataset
-
-The default dataset provided was collected by one person (Satoshi Purkiss) over the course of about a month.
+The default oxide geochemistry dataset provided was collected by one person (Satoshi Purkiss) over the course of about a month.
 It details the oxide geochemistry of all available feedstocks and simulants with the Vulcan Analogue Sample Facility.
+
+The default MidIR spectroscopy dataset is currently incomplete, but represents some of the feedstocks in the Vulcan Facility.
+
 The Vulcan Facility is a geological repository and analytical laboratory focused on the research, curation, and characterisation of analogue samples.
 For further information on the Vulcan Facility, please contact May Martin at May.Martin@ext.esa.int, or go to https://vulcan.esa.int/
 
@@ -34,9 +36,13 @@ For further information on the Vulcan Facility, please contact May Martin at May
     - Install required packages:
       ```
       pip install -r requirements.txt
+      or
+      conda env create --name Sim_Optim -f environments.yml
       ```
-    - Place your geochemical feedstock library (e.g., Excel or CSV file) in the project directory.
+    - Place your feedstock library (e.g., Excel or CSV file) in the project directory.
     - Place the desired geochemistry of the simulant(s) (e.g., Excel or CSV file) in the project directory.
+
+    For more information on setup look at the README file in the main directory.
 
 2. **Open the Notebook**
     - Launch Jupyter Notebook:
@@ -54,6 +60,11 @@ For further information on the Vulcan Facility, please contact May Martin at May
 
 
       - Configure variables to use-case:
+      
+      *data_input*
+        Tells the program which data type you are analysing, to ensure that the correct plot is produced
+        Ensure you pick either:
+          "Oxides" or "Spectra"
 
       *oxides_to_include*
         - Identifies specific oxides to use in the optimiser. 
@@ -146,8 +157,8 @@ For further information on the Vulcan Facility, please contact May Martin at May
         - Smaller values = more accurate results but longer computation time.
 
       *w*
-        - This would specify the weighting of each oxide that is used for the optimisation.
-        - You do not need to specify all the oxides being used, just the ones you want to prioritise/reduce focus on.
+        - This would specify the weighting of each component that is used for the optimisation.
+        - You do not need to specify all the components being used, just the ones you want to prioritise/reduce focus on.
 
         *output_dir*
         - Sets the location for any plots or tables generated. 
@@ -172,11 +183,11 @@ For further information on the Vulcan Facility, please contact May Martin at May
     
 ---
 
-## chem_optimiser.py
+## Sim_Optim.py
 
 ### Purpose
 
-This module contains the core logic for chemical optimisation. It is designed to be reusable and modular.
+This module contains the core logic for optimisation. It is designed to be reusable and modular.
 
 ### How It Works
 
@@ -187,7 +198,7 @@ This module contains the core logic for chemical optimisation. It is designed to
       - Algorithm parameters.
 
 2. **Algorithm**
-    - Implements an evolutionary algorithm (e.g., Genetic Algorithm):
+    - Implements an optimisation algorithm (Greedy Orthogonal Matching Pursuit):
       - **Population Generation**: Creates an initial set of candidate solutions.
       - **Evaluation**: Scores each candidate using the objective function.
       - **Selection**: Chooses top candidates for reproduction.
@@ -195,5 +206,6 @@ This module contains the core logic for chemical optimisation. It is designed to
       - **Iteration**: Repeats evaluation and selection for a set number of generations.
 
 3. **Output**
-    - Returns the best candidate(s) found.
+    - Returns the best candidates found.
+    - Produces relevant plots.
     - Provides metrics and logs for analysis.
