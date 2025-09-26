@@ -1,48 +1,52 @@
-# Simulant_Design_Optimiser
-Package to help design simulant for extra-planetary exploration
+# Mineralogy_Identifier
+This module establishes a methodology to establish the mineralogy of a given lunar regolith sample, by analysing the MidIR spectrum collected using an apparatus like an FTIR.
 
-# Package Setup
-To get you going, you can simply do the following:
-If running Linux and Anaconda is installed:
-1) Open the terminal
-2) Navigate to the folder this README file is in. 
-3) Input the following code: 
-    conda env create --name Sim_Optim -f environments.yml
+The methodology is based on the work done by May Martin for her PhD thesis: 
+    "IR Spectroscopy of Planetary Regolith Analogues, Lunar Meteorites, and Apollo Soils"
+For more information please contact May at May.Martin@ext.esa.int
 
-This will create a conda environment called Sim_Optim with all the necessary packages installed.
-
-If you are not running Anaconda on Linux, you can create a virtual environment manually:
-
-1) (https://python.land/virtual-environments/virtualen)
-2) Activate the virtual environment
-3) Input the following line of code to install the required packages
-    pip install -r requirements.txt
+This directory contains the following components:
+- **fsm2mineralogy.py**
+- **Mineralogy_Identifier.ipynb**
 
 
-# Sim_Optim
-This package produces a reccomendation for feedstock design, given a target and input feedstock oxide chemistry or MidIR Spectroscopy.
-It requires input of a tabular dataset (excel, csv, txt, etc) in the correct format. 
+# fsm2mineralogy.py
+Python file that analyses the fsm data for mineral identification.
 
-The correct format can be found in the example dataset which characterises the ESA Vulcan Analogue Sample Facility feedstocks.
-    For more information on the ESA Vulcan Facility, please contact May Martin (May.Martin@ext.esa.int).
+For further information on each method, please look at the relevant docstring.
+This module has the following methods:
 
-To produce data in the correct format, this can be done manually, or by using the Oxide_Converter and Spectro_Converter modules.
+## load_fsm_to_df(fsm_file, verbose)
+Converts raw fsm files to a usable Pandas DataFrame format.
 
-For further information, please read the relevant README file.
+## mineralogy_identifier(wavelength, amplitude, SNR_tol, verbose)
+Using MidIR spectrum, identifies the likely mineralogy using spectrum band ratios. 
+Returns a string identifying the mineral identified, or "Unknown"
+
+## plot_mineralogy_heatmap_basic(fsm_df, SNR_tol, title_suffix)
+Using the DataFrame generated in load_fsm_to_df(), creates a flat plot of the mineralogy of the sample. 
+
+## plot_mineralogy_heatmap_interactive(fsm_df, SNR_tol, title_suffix)
+Using the DataFrame generated in load_fsm_to_df(), creates a pop up of an interactive plot of the mineralogy of the sample. 
+When you click a pixel in the heatmap, the spectrum analysed pops up separately. 
 
 
-# Oxide_Converter
-This module can be used to convert batches of data extracted from a Scanning Electron Microscope (SEM), using the AztecOne software.
-Specifically, it converts individual txt files of Element Wt%, and converts this into an average Oxide Wt% for each feedstock.
+# Mineralogy_Identifier.ipynb
+Uses fsm2mineralogy.py but is a user-friendly interface for use by researchers, even if Python proficiecy is low. 
 
-For further information, please read the relevant README file.
+## Loading Data
+fsm files should be saved in the directory format of: ../Data/FSM_DATA_DIR/SAMPLE_ID/EXAMPLE.fsm
+    Where:
+        FSM_DATA_DIR should be a broad sample designation (e.g. Apollo Samples)
+        SAMPLE_ID should be a directory containing which samples have been analysed (e.g. 67481,96)
+        EXAMPLE.fsm should be the fsm files of the exact analysed samples (e.g. Bulk_6748196_smoothed.fsm)
 
-# Spectro_Converter
-This module can be used to convert batches of data extracted from a Fourier Transform Infrared (FTIR), using the PerkinElmer software.
-Specifically, it converts individual sp files of individual spectra, and converts this into a coadded spectrum for each feedstock.
-This measured coadded spectrum is then approximated by a sum of eight gaussian distributions. 
+If you wish to change this folder architecture, you will need to amend the load_fsm_to_df() method in fsm2mineralogy.py, and the last cell in Mineralogy_Identifier.ipynb.
 
-The methodology in which these gaussian distributions should not be changed (e.g. number of gaussians), unless you then analyse all your data similarly. 
-In order for the Sim_Optim module to work appropriately, all input feedstocks and simulant targets should be analysed in the same way.
+## Plotting one spectrum from fsm
+You can plot one spectrum in a given fsm file to ensure you are analysing the correct data
 
-For further information, please read the relevant README file.
+## Plotting mineralogical map of an analysed sample
+You can plot the full, interactive mineralogical map of a given sample. 
+
+For more information on this please contact Satoshi Purkiss at satoshipurkiss@gmail.com

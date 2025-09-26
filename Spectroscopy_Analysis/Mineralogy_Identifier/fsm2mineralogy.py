@@ -11,6 +11,32 @@ class fsm2mineralogy:
         pass
 
     def load_fsm_to_df(self, fsm_file, verbose=False):
+        """
+        Loads FSM (Fourier Spectral Mapping) data from a file and converts it into a pandas DataFrame.
+        Parameters
+        ----------
+        fsm_file : str
+            Path to the FSM file to be read.
+        verbose : bool, optional
+            If True, plots the amplitude curves for the first 1000 amplitudes using matplotlib. Default is False.
+        Returns
+        -------
+        pandas.DataFrame or None
+            DataFrame containing the wavelength and amplitude data from the FSM file.
+            The DataFrame has one column for 'wavelength' and additional columns for each amplitude
+            in the format 'amplitude_i', where i is the amplitude index.
+            Returns None if the file cannot be read.
+        Raises
+        ------
+        Prints an error message and returns None if reading the FSM file fails.
+        Notes
+        -----
+        - The FSM file is read using the `specread` function, which should return an object with
+          'wavelength' and 'amplitudes' attributes.
+        - The method assumes that 'amplitudes' is a 2D array where each row corresponds to an amplitude curve.
+        - If `verbose` is True, the method plots the first 1000 amplitude curves with very thin lines.
+        """
+
         try:
             fsm_data = specread(fsm_file)
         except Exception as e:
@@ -20,28 +46,65 @@ class fsm2mineralogy:
         for i in range(fsm_data.amplitudes.shape[0]):
             data[f"amplitude_{i}"] = fsm_data.amplitudes[i]
         fsm_df = pd.DataFrame(data)
-
         if verbose:
-            plt.figure(figsize=(20, 12))
+            plt.figure(figsize=(12, 8))
             for i in range(1000):
                 plt.plot(
-                    fsm_file["wavelength"],
-                    fsm_file[f"amplitude_{i}"],
+                    fsm_df["wavelength"],
+                    fsm_df[f"amplitude_{i}"],
                     label=f"amplitude_{i}",
                     linewidth=0.1,
                 )
-            plt.xlabel("Wavelength")
-            plt.ylabel("Amplitude")
-            plt.title("Amplitude Curves from DataFrame")
-            plt.show()
+                plt.xlabel("Wavelength")
+                plt.ylabel("Amplitude")
+                plt.title("Amplitude Curves from DataFrame")
+                plt.show()
         return fsm_df
 
     def mineralogy_identifier(
         self, wavelength, amplitude, SNR_tol=2, verbose=False
     ):
         """
-        Identify mineralogy based on wavelength and amplitude data.
-        Based on flowchart methodology.
+        Identify mineralogy type from spectroscopy data using wavelength and amplitude arrays.
+
+        This method implements a flowchart-based approach to classify minerals by analyzing
+        characteristic absorption and reflection features in the provided spectrum. It calculates
+        key spectral ratios and positions, compares them against empirical thresholds, and
+        returns the identified mineral type.
+
+        Parameters
+        ----------
+        wavelength : np.ndarray
+            Array of wavelength values (in nm) corresponding to the measured spectrum.
+        amplitude : np.ndarray
+            Array of amplitude (intensity/reflectance) values for each wavelength.
+        SNR_tol : float, optional
+            Signal-to-noise ratio threshold below which the spectrum is considered too noisy
+            for reliable identification. Default is 2.
+        verbose : bool, optional
+            If True, prints detailed step-by-step information about the identification process.
+            Default is False.
+
+        Returns
+        -------
+        str
+            Name of the identified mineral type. Possible values include:
+            - "Quartz"
+            - "Apatite"
+            - "Olivine"
+            - "Plagioclase"
+            - "Felspathic_Amorphous_Glass"
+            - "Mafic_Amorphous_Glass"
+            - "Pyroxene"
+            - "Unknown" (if identification is not possible or spectrum is too noisy)
+
+        Notes
+        -----
+        - The method relies on specific wavelength positions and amplitude ratios to distinguish
+          between mineral groups (e.g., Olivine, Pyroxene, Quartz, etc.).
+        - If the spectrum does not meet the minimum SNR requirement, "Unknown" is returned.
+        - The identification logic is based on empirical thresholds and may require calibration
+          for different datasets or instruments.
         """
 
         # Find the position of the deepest absorption (CF) feature (minimum amplitude) between 750 and 1300 nm
@@ -175,29 +238,71 @@ class fsm2mineralogy:
     def plot_mineralogy_heatmap_basic(
         self, fsm_df, SNR_tol=2, title_suffix=""
     ):
-        minerals = []
+        """
+        Generates and displays a heatmap representing the mineralogical composition identified from spectral data.
+        This method processes a DataFrame containing spectral measurements, identifies minerals for each spectrum using
+        the `mineralogy_identifier` method, and visualizes the results as a color-coded heatmap. Each mineral type is mapped
+        to a unique color, and a legend is provided for reference. The method also prints the percentage distribution of each
+        mineral type found in the dataset.
 
-        for i in range(len(fsm_df.columns) - 1):
+        Parameters
+        ----------
+        fsm_df : pandas.DataFrame
+            DataFrame containing spectral data. Must include a 'wavelength' column and multiple 'amplitude_{i}' columns,
+            where each column represents the amplitude values for a specific spectrum.
+        SNR_tol : float, optional
+            Signal-to-noise ratio tolerance used in mineral identification. Default is 2.
+        title_suffix : str, optional
+            Suffix to append to the heatmap plot title. Default is an empty string.
+
+        Returns
+        -------
+        mineral_counts_df : pandas.DataFrame
+            DataFrame containing the count and percentage of each mineral type identified.
+
+        Notes
+        -----
+        - The heatmap is constructed by reshaping the identified minerals into a square array.
+        - Each mineral type is assigned a distinct color for visualization.
+        - The method assumes that the number of spectra (columns minus one) is a perfect square for reshaping.
+        - The legend provides a mapping between colors and mineral types.
+        - Mineral percentages are calculated and returned for summary statistics.
+
+        Example
+        -------
+        >>> mineral_counts_df = self.plot_mineralogy_heatmap_basic(fsm_df, SNR_tol=3, title_suffix=" - Sample 1")
+        >>> print(mineral_counts_df)
+        """
+        # Extract amplitude columns
+        amplitude_cols = [
+            col for col in fsm_df.columns if col.startswith("amplitude_")
+        ]
+        wavelengths = (
+            fsm_df["wavelength"].values
+            if "wavelength" in fsm_df.columns
+            else fsm_df.index.values
+        )
+
+        minerals = []
+        for col in amplitude_cols:
             result = self.mineralogy_identifier(
-                fsm_df["wavelength"].values,
-                fsm_df[f"amplitude_{i}"].values,
+                wavelengths,
+                fsm_df[col].values,
                 SNR_tol=SNR_tol,
                 verbose=False,
             )
             minerals.append(result)
 
-        plt.figure(figsize=(20, 12))
         # Reshape the minerals list into a square array
         side = int(np.sqrt(len(minerals)))
+        if side * side != len(minerals):
+            raise ValueError(
+                "Number of amplitude columns is not a perfect square, cannot reshape to square heatmap."
+            )
         mineral_array = np.array(minerals).reshape(side, side)
 
         # Map each mineral type to a unique integer
         unique_minerals = sorted(set(minerals))
-        mineral_to_int = {m: i for i, m in enumerate(unique_minerals)}
-        heatmap_data = np.vectorize(mineral_to_int.get)(mineral_array)
-
-        # Plot the heatmap
-        # Define explicit colors for each unique mineral
         color_dict = {
             "Felspathic_Amorphous_Glass": "#3B1F2B",
             "Plagioclase": "#E7B10A",
