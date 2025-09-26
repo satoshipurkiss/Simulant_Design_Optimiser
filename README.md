@@ -31,13 +31,13 @@ To produce data in the correct format, this can be done manually, or by using th
 For further information, please read the relevant README file.
 
 
-# Oxide_Converter
+# Oxide_Chemistry_Analysis
 This module can be used to convert batches of data extracted from a Scanning Electron Microscope (SEM), using the AztecOne software.
 Specifically, it converts individual txt files of Element Wt%, and converts this into an average Oxide Wt% for each feedstock.
 
 For further information, please read the relevant README file.
 
-# Spectro_Converter
+# Spectroscopy_Analysis
 This module can be used to convert batches of data extracted from a Fourier Transform Infrared (FTIR), using the PerkinElmer software.
 Specifically, it converts individual sp files of individual spectra, and converts this into a coadded spectrum for each feedstock.
 
